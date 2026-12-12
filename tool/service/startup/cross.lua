@@ -61,7 +61,7 @@ skynet.start(function ()
 		if not id then
 			abort(string.format("start service[%s] fail", svrname))
 		end
-		skynet.name(BASIC_SERVICE_MAP[svrname].named, id)
+		skynet.name(ALL_SERVICE_MAP[svrname].named, id)
 	end
 
 	local startService = hostConfig.start_service

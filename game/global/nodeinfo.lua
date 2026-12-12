@@ -76,7 +76,6 @@ local function getAllNodeData(db)
 		server_id = host_id,
 		nodename = nodename,
 		ipport = selfIpPort,
-		jlogin_ipport = hostDbRes.jlogin_ipport ~= "" and hostDbRes.jlogin_ipport or nil,
 		start_service = startSvc
 	}
 	for key, val in pairs(hostDbRes) do
@@ -106,7 +105,6 @@ local function getAllNodeData(db)
 			server_id = serverId,
 			nodename = config.node_name,
 			ipport = config.ipport,
-			jlogin_ipport = config.jlogin_ipport ~= "" and config.jlogin_ipport or nil,
 			start_service = startSvc
 		}
 		for key, val in pairs(config) do

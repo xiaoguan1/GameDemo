@@ -22,7 +22,7 @@ local function AgentName(i)
 	return ".AGENT" .. i
 end
 
--- 在线 agent 实例集合与扩容游标（存内存；jlogin 重启后重置为底座数量，可接受）
+-- 在线 agent 实例集合与扩容游标（存内存；login 重启后重置为底座数量，可接受）
 local agent_default_num = tonumber(skynet.getenv("agent_default_num")) or 8
 local agent_max_player = tonumber(skynet.getenv("agent_max_player")) or 50
 local AGENT_LIVE = {}
@@ -90,7 +90,7 @@ end
 -- 玩家登录：wgate 收到未绑定连接的首包后转交到这里
 -- id: sockid, uid: 从握手url解析出（可为nil）, url: 握手url, proto_id/payload: 登录首包
 function CLIENT_ACCEPT.login(id, uid, url, proto_id, payload)
-	-- demo实现：玩家固定落在本节点。真实项目可在此按节点压力选择user节点
+	-- 本节点登录（login 每 user 节点默认启动，玩家落在网关所在节点）
 	local cn = SELF_CLUSTERNAME
 
 	-- uid 兜底生成（demo：实际项目应做账号校验）
@@ -117,7 +117,7 @@ function CLIENT_ACCEPT.login(id, uid, url, proto_id, payload)
 		return
 	end
 
-	-- 2. 登记玩家到 agent（记录其所在网关；上行链路 wgate->jlogin->agent 统一走 client 协议）
+	-- 2. 登记玩家到 agent（记录其所在网关；上行链路 wgate->login->agent 统一走 client 协议）
 	TryCall(PROXYSVR.GetProxy(agent_name, cn, "client").send, "bind", uid, gate_name, cn)
 
 	-- 3. 顶号：旧路由存在且不在当前网关，则踢掉旧连接
@@ -152,7 +152,7 @@ function CLIENT_ACCEPT.logout(uid, gate_name, gate_cn)
 	end
 end
 
--- agent 空实例缩容主动退出通知（agent→jlogin 管理消息，走 lua 协议），从仲裁表剔除，避免仲裁到已死实例
+-- agent 空实例缩容主动退出通知（agent→login 管理消息，走 lua 协议），从仲裁表剔除，避免仲裁到已死实例
 function ACCEPT.agent_exit(agent_index)
 	agent_index = tonumber(agent_index)
 	if not agent_index then

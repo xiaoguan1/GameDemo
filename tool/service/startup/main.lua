@@ -60,7 +60,7 @@ skynet.start(function ()
 		if not isOk or not id then
 			abort(string.format("start service[%s] fail", svrname))
 		end
-		skynet.name(BASIC_SERVICE_MAP[svrname].named, id)
+		skynet.name(ALL_SERVICE_MAP[svrname].named, id)
 	end
 
 	for _, svrname in ipairs(START_USER_SERVICE.normal) do
@@ -77,7 +77,7 @@ skynet.start(function ()
 				if not id then
 					abort(string.format("start service[%s] fail", svrname))
 				end
-				local named = NORMAL_SERVICE_MAP[nodename][svrname].named
+				local named = ALL_SERVICE_MAP[svrname].named
 				if i == 1 then
 					skynet.name(named, id)
 				else
@@ -89,7 +89,7 @@ skynet.start(function ()
 			if not id then
 				abort(string.format("start service[%s] fail", svrname))
 			end
-			skynet.name(NORMAL_SERVICE_MAP[nodename][svrname].named, id)
+			skynet.name(ALL_SERVICE_MAP[svrname].named, id)
 		end
 	end
 
@@ -106,15 +106,13 @@ skynet.start(function ()
 			end
 		end
 	end
-	startOterSvr(START_USER_SERVICE.adhoc)
+	startOterSvr(START_USER_SERVICE.adhoc or {})
 
 	-- _OpenLogPath()
 
 	-- print("HOST_ENV ", tool.dumptree(HOST_ENV))
 	-- print("SERVER_CONFIG:", tool.dumptree(SERVER_CONFIG))
-	-- print("BASIC_SERVICE_MAP ", tool.dumptree(BASIC_SERVICE_MAP))
+	-- print("ALL_SERVICE_MAP ", tool.dumptree(ALL_SERVICE_MAP))
 	-- print("ADHOC_SERVICE_MAP ", tool.dumptree(ADHOC_SERVICE_MAP))
 	-- print("SERVICE_CLUSTERNAME ", tool.dumptree(SERVICE_CLUSTERNAME))
-	-- print("ADHOC_SERVICE_MAP ", tool.dumptree(ADHOC_SERVICE_MAP))
-	-- print("NORMAL_SERVICE_MAP ", tool.dumptree(NORMAL_SERVICE_MAP))
 end)

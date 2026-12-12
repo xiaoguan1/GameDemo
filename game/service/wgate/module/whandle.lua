@@ -43,19 +43,6 @@ GateClusterName = false
 
 handle = {__ClassType = "whandle"} -- 加上 __ClassType 支持热更
 
--- 获取登录仲裁服务所在节点
-local function GetJLoginClusterName()
-	local data = SERVICE_CLUSTERNAME and SERVICE_CLUSTERNAME["jlogin"]
-	if not data then
-		return
-	end
-	for _, cn in pairs(data) do
-		if cn then
-			return cn
-		end
-	end
-end
-
 -- 打包下行协议帧：消息总长度（2字节）| 协议编号（2字节）| 协议内容
 local function _PackFrame(proto_id, payload)
 	local total = 4 + #payload
@@ -127,16 +114,10 @@ local function _Message(id, msg, msg_type)
 		TryCall(PROXYSVR.GetProxy(sinfo.agent_name, sinfo.agent_clustername, "client").send,
 			"client_msg", sinfo.uid, proto_id, payload)
 	else
-		-- 未绑定：首包视为登录请求，交给登录仲裁服务
-		local jlogin_cn = GetJLoginClusterName()
-		if not jlogin_cn then
-			_ERROR_F("sid:%s jlogin not found, close", id)
-			websocket.close(id, 4000, "jlogin not ready")
-			return
-		end
-		-- 尝试从握手url解析uid（?uid=xxx），解析不到由jlogin兜底生成
+		-- 未绑定：首包视为登录请求，交给登录服务（login 每 user 节点默认启动，与网关同节点）
+		-- 尝试从握手url解析uid（?uid=xxx），解析不到由login兜底生成
 		local uid = sinfo.url and smatch(sinfo.url, "uid=([%w_%-]+)")
-		TryCall(PROXYSVR.GetProxy(".JLOGIN", jlogin_cn, "client").send,
+		TryCall(PROXYSVR.GetProxy(".LOGIN", SELF_CLUSTERNAME, "client").send,
 			"login", id, uid, sinfo.url or "", proto_id, payload)
 	end
 end
@@ -154,7 +135,7 @@ function handle.pong(id)
 	print("ws pong from: " .. tostring(id))
 end
 
--- 连接断开/出错时清理索引，并通知登录仲裁与agent
+-- 连接断开/出错时清理索引，并通知登录服务与agent
 local function _Clean(id, code, reason)
 	local sinfo = WScoketToInfo[id]
 	if not sinfo then
@@ -169,12 +150,9 @@ local function _Clean(id, code, reason)
 		end
 		SocketToPlayer[id] = nil
 
-		-- 通知登录仲裁服务校验并注销路由
-		local jlogin_cn = GetJLoginClusterName()
-		if jlogin_cn then
-			TryCall(PROXYSVR.GetProxy(".JLOGIN", jlogin_cn, "client").send,
-				"logout", uid, GateName, GateClusterName)
-		end
+		-- 通知登录服务校验并注销路由
+		TryCall(PROXYSVR.GetProxy(".LOGIN", SELF_CLUSTERNAME, "client").send,
+			"logout", uid, GateName, GateClusterName)
 		-- 通知玩家逻辑服(agent)解绑
 		if sinfo.agent_name and sinfo.agent_clustername then
 			TryCall(PROXYSVR.GetProxy(sinfo.agent_name, sinfo.agent_clustername, "client").send,

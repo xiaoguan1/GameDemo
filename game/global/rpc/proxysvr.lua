@@ -228,21 +228,20 @@ function GetProxyByServiceName(serviceName, ...)
 		return
 	end
 
-	local namedData = BASIC_SERVICE_MAP[serviceName]
-	if namedData then
+	local namedData = ALL_SERVICE_MAP[serviceName]
+	if namedData and namedData.unique then
 		-- 基础设施服务，不支持跨节点通信
 		assert(namedData.named and clusterName == SELF_CLUSTERNAME)
 		return GetProxy(namedData.named, SELF_CLUSTERNAME, prototype)
 	end
 
-	-- 优先查找一般性服务，找不到再找adhoc服务
-	namedData = NORMAL_SERVICE_MAP[targetnode] and NORMAL_SERVICE_MAP[targetnode][serviceName]
+	-- 一般服务（normal 全表登记，adhoc 按节点启动表登记）
 	if not namedData then
 		namedData = ADHOC_SERVICE_MAP[targetnode] and ADHOC_SERVICE_MAP[targetnode][serviceName]
 	end
 	assert(namedData and namedData.named)
 	if clusterName ~= SELF_CLUSTERNAME then
-		-- 若是跨节点则检查对方节点是否启动了该服务（暂时不考虑normal的情况）
+		-- 若是跨节点则检查对方节点是否启动了该服务
 		assert(SERVICE_CLUSTERNAME[serviceName] and SERVICE_CLUSTERNAME[serviceName][serverId])
 	end
 	return GetProxy(namedData.named, clusterName, prototype)

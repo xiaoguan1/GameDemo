@@ -237,7 +237,6 @@ EOF
 # node_name 节点类型名称（user、cross、adhoc、center、judge）
 # ipport 必填字段，每个节点的用途会有差异
 # judge_ipport judge节点必须设置该字段
-# jlogin 设置 "0" 则不启动，若是 ip:port 则表示启动
 # is_startup_example 或者 is_startup_center，当cross节点则选填
 # is_startup_center center节点必须设置字段
 
@@ -253,10 +252,7 @@ CREATE TABLE server_config (
 	node_name varchar(32) not null comment '节点类型名称',
 
 	ipport varchar(32) not null comment '监听地址',
-	jlogin_ipport varchar(32) not null comment '仲裁登录服务地址',
 
-	is_start_jlogin int unsigned not null comment '是否开启仲裁登录服务',
-	is_start_display int unsigned not null comment '启动display',
 	is_start_example int unsigned not null comment '启动玩法A',
 	is_start_center int unsigned not null comment '是否开启跨服中心服(开启则具有中心服节点身份)',
 

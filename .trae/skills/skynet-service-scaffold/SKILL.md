@@ -5,7 +5,7 @@ description: 按 GameDemo 的 skynet 项目规范生成新玩法服务脚手架�
 
 # skynet 服务脚手架
 
-按本项目规范（见 `.trae/rules/以skynet引擎项目的代码规则.md`）生成新的玩法服务。参考样例：`game/service/agent/`（面向客户端）、`game/service/wgate/`（module 目录分工）、`game/service/display/`（简单服务）。
+按本项目规范（见 `.trae/rules/以skynet引擎项目的代码规则.md`）生成新的玩法服务。参考样例：`game/service/agent/`（面向客户端）、`game/service/wgate/`（module 目录分工）、`game/service/example/`（简单服务骨架）。
 
 ## 第 1 步：确认输入
 

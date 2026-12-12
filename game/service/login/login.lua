@@ -1,4 +1,4 @@
--- 登录仲裁服务：仲裁玩家登录哪个user节点，登记全局网关路由
+-- 登录服务：每 user 节点默认启动，负责本节点玩家登录绑定、网关/agent 分配与全局路由登记
 
 local skynet = require "skynet"
 require "skynet.manager"
@@ -40,6 +40,6 @@ skynet.start(function ()
 		end
 	end)
 
-	dofile "game/service/jlogin/global.lua"
-	_INFO_F("jlogin start ok")
+	dofile "game/service/login/global.lua"
+	_INFO_F("login start ok")
 end)

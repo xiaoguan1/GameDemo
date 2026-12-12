@@ -48,7 +48,7 @@ globals = {
     "ONE_DAY_SEC", "ONE_HOUR_SEC", "ONE_MIN_SEC",
     "UPDATE_TYPE", "UPDATE_DOFILE_FILE", "LOG_LEVEL",
     "LOG_COLORS", "LOG_COLOR_FMT",
-    "BASIC_SERVICE_MAP", "USER_NODE", "CROSS_NODE", "NODE_LIST", "ALL_SERVICE_MAP",
+    "USER_NODE", "CROSS_NODE", "NODE_LIST", "ALL_SERVICE_MAP",
     "TOOL_FILES", "MACRO_FILES", "DOFILELIST",
     -- oop/class 生成环境注入
     "SuperClass", "newClass",

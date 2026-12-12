@@ -100,12 +100,7 @@
 				["cross"]=
 					{
 						[55001]="127.0.0.1:32527",
-					},
-				["jlogin_node"]="127.0.0.1:32526",
-				["display_node"]=
-					{
-						[55001]="127.0.0.1:32527",
-					},
+					}
 				}
 
 			ADHOC_SERVICE里面的每个服务配置，都有唯一的node。例如example服务，其唯一的node是example_node
