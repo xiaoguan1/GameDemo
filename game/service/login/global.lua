@@ -1,18 +1,11 @@
 local skynet = require "skynet"
-local sformat = string.format
-local os_time = os.time
 
 PROXYSVR = Import("game/global/rpc/proxysvr.lua")
 GATEWAY_ROUTE = Import("game/global/gateway_route.lua")
+PROTO = Import("game/global/proto.lua")
+PLAYER_DB = Import("game/service/login/module/player_db.lua")
+LOGINER = Import("game/service/login/module/loginer.lua")
 assert(CLIENT_ACCEPT)
-
--- 网关多实例命名规则（与 startup/main.lua 保持一致：.WGATE、.WGATE2、.WGATE3...）
-local function GateName(i)
-	if i == 1 then
-		return ".WGATE"
-	end
-	return ".WGATE" .. i
-end
 
 -- agent 多实例命名规则（与 startup/main.lua 保持一致：.AGENT、.AGENT2、.AGENT3...）
 local function AgentName(i)
@@ -71,82 +64,66 @@ local function PickAgent(cn)
 	return ExtendAgent(cn)
 end
 
--- 最小连接仲裁：选当前节点里连接数最少的网关实例
-local function PickGate(cn)
-	local gateway_num = tonumber(skynet.getenv("gateway_num")) or 1
-	local min_name, min_count
-	for i = 1, gateway_num do
-		local name = GateName(i)
-		local isOk, count = TryCall(PROXYSVR.GetProxy(name, cn, "lua").call, "gate_count")
-		if isOk and type(count) == "number" then
-			if not min_count or count < min_count then
-				min_name, min_count = name, count
-			end
-		end
-	end
-	return min_name or GateName(1)
-end
-
--- 玩家登录：wgate 收到未绑定连接的首包后转交到这里
--- id: sockid, uid: 从握手url解析出（可为nil）, url: 握手url, proto_id/payload: 登录首包
-function CLIENT_ACCEPT.login(id, uid, url, proto_id, payload)
-	-- 本节点登录（login 每 user 节点默认启动，玩家落在网关所在节点）
+-- 登录/创角成功后的公共收尾：选 agent -> 绑定网关连接 -> 登记 agent -> 顶号踢旧 -> 登记全局路由
+-- 返回是否绑定成功；失败时按 sid 断开该连接（供 module/loginer.lua 调用）
+function FinishLoginBind(id, uid, gate_name)
 	local cn = SELF_CLUSTERNAME
-
-	-- uid 兜底生成（demo：实际项目应做账号校验）
-	if not uid or uid == "" then
-		uid = sformat("%d_%s", os_time(), tostring(id))
-	end
-
-	-- 选网关实例（最小连接）
-	local gate_name = PickGate(cn)
 
 	-- 选玩家逻辑服 agent（最小连接，满载自动扩容）
 	local agent_name = PickAgent(cn)
 	if not agent_name then
-		_ERROR_F("login fail, uid:%s pick agent error", uid)
-		TryCall(PROXYSVR.GetProxy(gate_name, cn, "lua").send, "kick", uid)
-		return
+		_ERROR_F("finish bind fail, uid:%s pick agent error", uid)
+		TryCall(PROXYSVR.GetProxy(gate_name, cn, "lua").send, "close_sid", id, 4000, "pick agent fail")
+		return false
 	end
 
 	-- 1. 绑定网关连接（agent_name 写入网关侧 sinfo，上行消息转发到该 agent）
 	local isOk, isBind = TryCall(PROXYSVR.GetProxy(gate_name, cn, "lua").call, "bind", id, uid, agent_name, cn)
 	if not isOk or not isBind then
-		_ERROR_F("login fail, uid:%s bind gate:%s error", uid, gate_name)
-		TryCall(PROXYSVR.GetProxy(gate_name, cn, "lua").send, "kick", uid)
-		return
+		_ERROR_F("finish bind fail, uid:%s bind gate:%s error", uid, gate_name)
+		TryCall(PROXYSVR.GetProxy(gate_name, cn, "lua").send, "close_sid", id, 4000, "bind gate fail")
+		return false
 	end
 
-	-- 2. 登记玩家到 agent（记录其所在网关；上行链路 wgate->login->agent 统一走 client 协议）
+	-- 2. 登记玩家到 agent（记录其所在网关；上行链路 wgate->agent 统一走 client 协议）
 	TryCall(PROXYSVR.GetProxy(agent_name, cn, "client").send, "bind", uid, gate_name, cn)
 
-	-- 3. 顶号：旧路由存在且不在当前网关，则踢掉旧连接
+	-- 3. 顶号：旧路由存在则踢掉旧连接（logout 按 sid 校验，不会误删新路由）
 	local ok2, oldRoute = TryCall(GATEWAY_ROUTE.Get, uid)
 	if ok2 and oldRoute then
-		if oldRoute.gate_name ~= gate_name or oldRoute.gate_cn ~= cn then
-			TryCall(PROXYSVR.GetProxy(oldRoute.gate_name, oldRoute.gate_cn, "lua").send, "kick", uid)
-		end
+		TryCall(PROXYSVR.GetProxy(oldRoute.gate_name, oldRoute.gate_cn, "lua").send, "kick", uid)
 	end
 
-	-- 4. 登记全局路由（中心库）
-	TryCall(GATEWAY_ROUTE.Reg, uid, gate_name, cn, agent_name, cn)
+	-- 4. 登记全局路由（中心库，记录当前连接 sid 供 logout 校验）
+	TryCall(GATEWAY_ROUTE.Reg, uid, gate_name, cn, agent_name, cn, id)
 
-	-- 5. 登录回包（demo：原样回推首包，客户端可据此确认登录成功）
-	TryCall(PROXYSVR.GetProxy(gate_name, cn, "lua").send, "push", uid, proto_id, payload)
+	_INFO_F("bind ok uid:%s gate:%s agent:%s sid:%s", uid, gate_name, agent_name, id)
+	return true
+end
 
-	_INFO_F("login ok uid:%s gate:%s agent:%s", uid, gate_name, agent_name)
+-- 玩家上行协议入口：连接未绑定期 wgate 将上行协议统一转交到这里
+-- （验证码请求 -> 验证码校验 -> 登录/创角 -> 绑定网关与 agent）
+-- id: sockid, uid/url: 握手信息（demo 保留，身份以登录协议账号为准）
+-- proto_id/payload: 协议帧内容, gate_name: 转发该消息的网关实例（回包/断开按 sid 定位）
+function CLIENT_ACCEPT.login(id, uid, url, proto_id, payload, gate_name)
+	LOGINER.OnClientMsg(id, gate_name, proto_id, payload)
 end
 
 -- 玩家下线：wgate 连接断开时通知，校验后注销路由
-function CLIENT_ACCEPT.logout(uid, gate_name, gate_cn)
+-- sid 为断开连接的 sockid；仅当断开的是当前路由对应连接才注销（避免顶号后旧连接误删新路由）
+function CLIENT_ACCEPT.logout(uid, gate_name, gate_cn, sid)
 	local isOk, route = TryCall(GATEWAY_ROUTE.Get, uid)
 	if not isOk or not route then
 		-- 没有路由信息，无需处理
 		return
 	end
 
-	-- 仅当断开的是当前路由所在网关才注销（避免顶号后旧连接断开误删新路由）
-	if route.gate_name == gate_name and route.gate_cn == gate_cn then
+	local isCurrent = route.sid == sid
+	if route.sid == 0 and route.gate_name == gate_name and route.gate_cn == gate_cn then
+		-- 兼容旧路由数据（无 sid 字段），按网关比对兜底
+		isCurrent = true
+	end
+	if isCurrent then
 		TryCall(GATEWAY_ROUTE.UnReg, uid)
 		TryCall(PROXYSVR.GetProxy(route.agent_name, route.agent_cn, "client").send, "unbind", uid)
 	end

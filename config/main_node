@@ -91,6 +91,8 @@ gateway_num = 1		-- 无状态网关实例数（>1时端口依次为 wsocket_port
 ------------------ 玩家逻辑服 agent ------------------
 agent_max_player = 50	-- 单个 agent 实例最大容纳玩家数
 agent_default_num = 8	-- 开服默认启动的 agent 实例数（底座编号1~N，不参与缩容回收）
+
+player_captcha_code = "swdw#qw1@@1123"	-- 玩家链接网关的校验码
 ------------------ openssl ------------------
 -- enablessl = true
 

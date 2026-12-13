@@ -52,6 +52,7 @@ function __init__()
 	db:query([[
 		create table if not exists online_route (
 			uid varchar(64) not null,
+			sid int unsigned not null default 0,
 			gate_name varchar(64) not null default '',
 			gate_cn varchar(64) not null default '',
 			agent_name varchar(64) not null default '',
@@ -62,15 +63,15 @@ function __init__()
 	]])
 end
 
--- 登记/更新路由（replace into 天然支持顶号更新）
-function Reg(uid, gate_name, gate_cn, agent_name, agent_cn)
+-- 登记/更新路由（replace into 天然支持顶号更新；sid 记录当前连接，供 logout 按连接校验注销）
+function Reg(uid, gate_name, gate_cn, agent_name, agent_cn, sid)
 	local isOk, db = _GetDb()
 	if not isOk then
 		return false
 	end
 	local res = db:query(sformat(
-		"replace into online_route(uid, gate_name, gate_cn, agent_name, agent_cn, update_time) values(%s, %s, %s, %s, %s, %d)",
-		mquote_sql_str(uid), mquote_sql_str(gate_name), mquote_sql_str(gate_cn),
+		"replace into online_route(uid, sid, gate_name, gate_cn, agent_name, agent_cn, update_time) values(%s, %d, %s, %s, %s, %s, %d)",
+		mquote_sql_str(uid), sid or 0, mquote_sql_str(gate_name), mquote_sql_str(gate_cn),
 		mquote_sql_str(agent_name), mquote_sql_str(agent_cn), os.time()))
 	if not res or res.badresult then
 		return false

@@ -1,0 +1,40 @@
+syntax = "proto2";
+
+package login;
+
+// 客户端登录请求（登录凭证：验证码 + 账号 + 密码；验证码为链接网关的固定校验码，比对失败直接断开连接）
+message C2s_login{
+	required string captcha = 1;	// 玩家链接网关的校验码（config.player_captcha_code）
+	required string account = 2;	// 账号
+	required string password = 3;	// 密码
+}
+
+// 角色简要信息
+message S2c_role_brief{
+	required string uid = 1;		// 玩家uid
+	required string role_name = 2;	// 角色名
+	optional int32 sex = 3;			// 性别 1男 2女
+	optional int32 level = 4;		// 等级
+}
+
+// 服务端登录结果
+message S2c_login{
+	required int32 code = 1;			// 0成功 1账号或密码错误 2无角色需创角
+	optional string uid = 2;			// 玩家uid
+	repeated S2c_role_brief role_list = 3;	// 已有角色列表（code=0时有内容）
+}
+
+// 客户端创角请求
+message C2s_create_role{
+	required string captcha = 1;	// 玩家链接网关的校验码（config.player_captcha_code）
+	required string account = 2;	// 账号
+	required string password = 3;	// 密码
+	required string role_name = 4;	// 角色名
+	optional int32 sex = 5;			// 性别 1男 2女
+}
+
+// 服务端创角结果
+message S2c_create_role{
+	required int32 code = 1;			// 0成功 1账号或密码错误 2角色名已存在 3该账号已有角色 4角色名非法
+	optional S2c_role_brief role = 2;	// 创建的角色（code=0时有内容）
+}

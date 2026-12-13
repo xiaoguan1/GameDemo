@@ -114,11 +114,11 @@ local function _Message(id, msg, msg_type)
 		TryCall(PROXYSVR.GetProxy(sinfo.agent_name, sinfo.agent_clustername, "client").send,
 			"client_msg", sinfo.uid, proto_id, payload)
 	else
-		-- 未绑定：首包视为登录请求，交给登录服务（login 每 user 节点默认启动，与网关同节点）
-		-- 尝试从握手url解析uid（?uid=xxx），解析不到由login兜底生成
+		-- 未绑定：上行协议统一交给登录服务处理（登录/创角，见 game/service/login/）
+		-- 尝试从握手url解析uid（?uid=xxx），demo 保留仅作参考，身份以登录协议账号+密码为准
 		local uid = sinfo.url and smatch(sinfo.url, "uid=([%w_%-]+)")
 		TryCall(PROXYSVR.GetProxy(".LOGIN", SELF_CLUSTERNAME, "client").send,
-			"login", id, uid, sinfo.url or "", proto_id, payload)
+			"login", id, uid, sinfo.url or "", proto_id, payload, GateName)
 	end
 end
 
@@ -150,9 +150,9 @@ local function _Clean(id, code, reason)
 		end
 		SocketToPlayer[id] = nil
 
-		-- 通知登录服务校验并注销路由
+		-- 通知登录服务校验并注销路由（携带 sid，登录服务按 sid 校验防止顶号后误删新路由）
 		TryCall(PROXYSVR.GetProxy(".LOGIN", SELF_CLUSTERNAME, "client").send,
-			"logout", uid, GateName, GateClusterName)
+			"logout", uid, GateName, GateClusterName, id)
 		-- 通知玩家逻辑服(agent)解绑
 		if sinfo.agent_name and sinfo.agent_clustername then
 			TryCall(PROXYSVR.GetProxy(sinfo.agent_name, sinfo.agent_clustername, "client").send,
@@ -213,6 +213,24 @@ function PushToClient(uid, proto_id, payload)
 		return false
 	end
 	return websocket.write(id, _PackFrame(proto_id, payload), MESSAGE_BINARY_TYPE)
+end
+
+-- 按 sid 推送下行协议帧（连接未绑定阶段使用：登录/创角回包）
+function PushToSid(sid, proto_id, payload)
+	if not WScoketToInfo[sid] then
+		_WARN_F("push_sid fail, sid:%s not exist, gate:%s", sid, GateName)
+		return false
+	end
+	return websocket.write(sid, _PackFrame(proto_id, payload), MESSAGE_BINARY_TYPE)
+end
+
+-- 按 sid 断开连接（校验码比对失败、非法协议等场景）
+function CloseSid(sid, code, reason)
+	if not WScoketToInfo[sid] then
+		return false
+	end
+	websocket.close(sid, code, reason)
+	return true
 end
 
 -- 踢下线（顶号等场景）

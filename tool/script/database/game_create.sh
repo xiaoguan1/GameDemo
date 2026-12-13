@@ -26,3 +26,33 @@ EOF
 [ $? -eq 0 ] && echo "create table: module" || echo "exists table: module";
 
 
+######################create table######################
+mysql -hlocalhost -uroot -proot $dbname << EOF 2>/dev/null
+CREATE TABLE account (
+	uid varchar(64) NOT NULL COMMENT '玩家uid（登录服务生成，全平台唯一）',
+	account varchar(64) NOT NULL COMMENT '账号',
+	password varchar(64) NOT NULL COMMENT '密码（demo明文，正式项目需加盐哈希）',
+	create_time int unsigned NOT NULL DEFAULT 0 COMMENT '创建时间',
+	PRIMARY KEY (uid),
+	UNIQUE KEY uk_account (account)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+EOF
+[ $? -eq 0 ] && echo "create table: account" || echo "exists table: account";
+
+######################create table######################
+mysql -hlocalhost -uroot -proot $dbname << EOF 2>/dev/null
+CREATE TABLE role (
+	uid varchar(64) NOT NULL COMMENT '玩家uid（同账号uid，一账号一角色）',
+	account varchar(64) NOT NULL COMMENT '所属账号',
+	role_name varchar(64) NOT NULL COMMENT '角色名',
+	sex int NOT NULL DEFAULT 0 COMMENT '性别 1男 2女',
+	level int NOT NULL DEFAULT 1 COMMENT '等级',
+	create_time int unsigned NOT NULL DEFAULT 0 COMMENT '创建时间',
+	PRIMARY KEY (uid),
+	UNIQUE KEY uk_role_name (role_name),
+	KEY idx_account (account)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+EOF
+[ $? -eq 0 ] && echo "create table: role" || echo "exists table: role";
+
+

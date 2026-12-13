@@ -10,4 +10,12 @@ RPROTOMAP = {
 	["testpush"] = { desc = "测试推送类型协议",
 		response = "role.S2c_role",
 	},
+	["login"] = { desc = "玩家登录（验证码+账号+密码）",
+		request = "login.C2s_login",
+		response = "login.S2c_login",
+	},
+	["create_role"] = { desc = "玩家创角",
+		request = "login.C2s_create_role",
+		response = "login.S2c_create_role",
+	},
 }

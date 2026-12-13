@@ -2,6 +2,7 @@
 
 local skynet = require "skynet"
 require "skynet.manager"
+local util = require "util.core"
 
 CLIENT_ACCEPT = {}
 CLIENT_RESPONSE = {}
@@ -28,6 +29,10 @@ skynet.register_protocol {
 
 skynet.start(function ()
 	dofile "./game/global/log.lua"
+
+	-- 玩家 uid 生成接口注册（util.core 只允许登录服务调用 new_uid，见 tool/cplugins/util.c）
+	-- 正式项目重启时应先从库中恢复上次的 uid serial 并 util.set_max_uid_serial(serial)，防止重启后 uid 碰撞（demo 未接入）
+	util.set_checkuid_service(skynet.self())
 
 	skynet.dispatch("lua", function (session, _, command, ...)
 		local f

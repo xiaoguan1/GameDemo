@@ -10,4 +10,12 @@ PROTOMAP = {
 	["testreceive"] = { desc = "测试接收类型协议", type = "notify", id = 3,
 		request = "role.C2s_empty",
 	},
+	["create_role"] = { desc = "玩家创角", type = "response", id = 4,
+		request = "login.C2s_create_role",
+		response = "login.S2c_create_role",
+	},
+	["login"] = { desc = "玩家登录（验证码+账号+密码）", type = "response", id = 5,
+		request = "login.C2s_login",
+		response = "login.S2c_login",
+	},
 }
