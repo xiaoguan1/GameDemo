@@ -94,7 +94,7 @@ function FinishLoginBind(id, uid, gate_name)
 		TryCall(PROXYSVR.GetProxy(oldRoute.gate_name, oldRoute.gate_cn, "lua").send, "kick", uid)
 	end
 
-	-- 4. 登记全局路由（中心库，记录当前连接 sid 供 logout 校验）
+	-- 4. 登记路由（login 服务内存表，单 user 节点内唯一；记录当前连接 sid 供 logout 校验）
 	TryCall(GATEWAY_ROUTE.Reg, uid, gate_name, cn, agent_name, cn, id)
 
 	_INFO_F("bind ok uid:%s gate:%s agent:%s sid:%s", uid, gate_name, agent_name, id)
@@ -118,12 +118,7 @@ function CLIENT_ACCEPT.logout(uid, gate_name, gate_cn, sid)
 		return
 	end
 
-	local isCurrent = route.sid == sid
-	if route.sid == 0 and route.gate_name == gate_name and route.gate_cn == gate_cn then
-		-- 兼容旧路由数据（无 sid 字段），按网关比对兜底
-		isCurrent = true
-	end
-	if isCurrent then
+	if route.sid == sid then
 		TryCall(GATEWAY_ROUTE.UnReg, uid)
 		TryCall(PROXYSVR.GetProxy(route.agent_name, route.agent_cn, "client").send, "unbind", uid)
 	end

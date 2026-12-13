@@ -29,7 +29,7 @@ EOF
 ######################create table######################
 mysql -hlocalhost -uroot -proot $dbname << EOF 2>/dev/null
 CREATE TABLE account (
-	uid varchar(64) NOT NULL COMMENT '玩家uid（登录服务生成，全平台唯一）',
+	uid varchar(64) NOT NULL COMMENT '玩家uid（登录服务生成，单user节点唯一）',
 	account varchar(64) NOT NULL COMMENT '账号',
 	password varchar(64) NOT NULL COMMENT '密码（demo明文，正式项目需加盐哈希）',
 	create_time int unsigned NOT NULL DEFAULT 0 COMMENT '创建时间',
