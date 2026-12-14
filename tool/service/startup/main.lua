@@ -43,7 +43,7 @@ local function doGamePreload()
 end
 
 skynet.start(function ()
-	local nodeInfo = Import("game/global/nodeInfo.lua")
+	local nodeInfo = Import("game/global/nodeinfo.lua")
 	local hostConfig, SERVER_CONFIG = nodeInfo.GetAllNodeData()
 	if not hostConfig then
 		abort(SERVER_CONFIG)
